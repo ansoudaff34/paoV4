@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Nouveau PAO — MSHP{% endblock %}
+{% block page_title %}Créer un nouveau PAO{% endblock %}
+
+{% block content %}
+<div class="sh"><h2>Assistant de Création — Nouveau PAO</h2><div class="shdiv"></div></div>
+
+<div class="card" style="max-width:680px">
+  <div class="chead"><span class="ctitle">Paramètres du nouveau PAO</span></div>
+  <div class="cbody">
+    <form method="post">
+      {% csrf_token %}
+      <div class="fgrid">
+        <div class="fg">
+          <label class="flabel">Année *</label>
+          {{ form.annee }}
+          {% if form.annee.errors %}<span style="color:var(--rouge);font-size:10.5px">{{ form.annee.errors|join:", " }}</span>{% endif %}
+        </div>
+        <div class="fg">
+          <label class="flabel">Statut initial</label>
+          {{ form.statut }}
+        </div>
+        <div class="fg full">
+          <label class="flabel">Notes</label>
+          {{ form.notes }}
+        </div>
+
+        <!-- Option copie d'une année existante -->
+        <div class="fg full" style="border-top:1px solid var(--gris2);padding-top:14px;margin-top:4px">
+          <label class="flabel">Initialiser à partir d'une année existante (optionnel)</label>
+          <select class="finput" name="copier_depuis">
+            <option value="">— Partir d'un PAO vide —</option>
+            {% for a in annees_existantes %}
+              <option value="{{ a.pk }}">PAO {{ a.annee }} ({{ a.get_statut_display }}) — {{ a.total_activites }} activités</option>
+            {% endfor %}
+          </select>
+          <div style="font-size:10.5px;color:var(--texte2);margin-top:4px">
+            ℹ️ Si vous sélectionnez une année source, toutes ses activités seront copiées dans le nouveau PAO.
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid var(--gris2)">
+        <a href="{% url 'dashboard' %}" class="btn btn-o">Annuler</a>
+        <button type="submit" class="btn btn-s">🚀 Créer le PAO</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

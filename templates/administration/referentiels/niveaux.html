@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Niveaux — PAO MSHP{% endblock %}
+{% block page_title %}Référentiel — Niveaux{% endblock %}
+{% block nav_referentiels %}active{% endblock %}
+{% block topbar_actions %}<a href="{% url 'creer_niveau' %}" class="btn btn-p btn-sm">+ Ajouter</a>{% endblock %}
+
+{% block content %}
+<div class="sh"><h2>Niveaux d'Exécution / Responsabilité</h2><div class="shdiv"></div></div>
+<div class="card">
+  <div class="chead"><span class="ctitle">{{ items.count }} niveau(x)</span><a href="{% url 'creer_niveau' %}" class="btn btn-p btn-sm">+ Nouveau</a></div>
+  <div class="cbody" style="padding:0">
+    <div class="twrap">
+      <table>
+        <thead><tr><th>Code</th><th>Libellé</th><th>Ordre</th><th>Statut</th><th>Utilisé</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for item in items %}
+          <tr>
+            <td><code style="font-size:11px;color:var(--bleu)">{{ item.code }}</code></td>
+            <td>{{ item.libelle }}</td>
+            <td>{{ item.ordre }}</td>
+            <td><span class="b {% if item.active %}ba{% else %}br{% endif %}">{% if item.active %}Actif{% else %}Inactif{% endif %}</span></td>
+            <td><span class="b {% if item.peut_etre_supprime %}ba{% else %}bc{% endif %}">{% if item.peut_etre_supprime %}Non utilisé{% else %}Utilisé{% endif %}</span></td>
+            <td style="white-space:nowrap">
+              <a href="{% url 'modifier_niveau' item.pk %}" class="btn btn-o btn-sm">✏️</a>
+              {% if item.peut_etre_supprime %}
+              <form method="post" action="{% url 'supprimer_niveau' item.pk %}" style="display:inline" onsubmit="return confirm('Supprimer ?')">
+                {% csrf_token %}<button type="submit" class="btn btn-d btn-sm">🗑</button>
+              </form>
+              {% else %}<button class="btn btn-sm" disabled style="opacity:.4">🗑</button>{% endif %}
+            </td>
+          </tr>
+          {% empty %}<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--texte2)">Aucun niveau.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Journal d'Audit — PAO MSHP{% endblock %}
+{% block page_title %}Journal d'Audit{% endblock %}
+{% block nav_audit %}active{% endblock %}
+
+{% block content %}
+<div class="sh"><h2>Journal d'Audit</h2><div class="shdiv"></div></div>
+
+<div class="card">
+  <div class="cbody">
+    <form method="get" class="tctrl">
+      <select class="flt" name="action" onchange="this.form.submit()">
+        <option value="">Toutes les actions</option>
+        {% for a in actions %}
+          <option value="{{ a }}" {% if action_filtre == a %}selected{% endif %}>{{ a }}</option>
+        {% endfor %}
+      </select>
+      <a href="{% url 'journal_audit' %}" class="btn btn-o btn-sm">Réinitialiser</a>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="chead"><span class="ctitle">{{ page_obj.paginator.count }} entrée(s)</span></div>
+  <div class="cbody" style="padding:0">
+    <div class="twrap">
+      <table>
+        <thead>
+          <tr><th>Horodatage</th><th>Utilisateur</th><th>Action</th><th>Entité</th><th>Détail</th><th>IP</th></tr>
+        </thead>
+        <tbody>
+          {% for entry in page_obj %}
+          <tr>
+            <td style="white-space:nowrap;font-size:10.5px;font-family:'IBM Plex Mono'">{{ entry.horodatage|date:"d/m/Y H:i" }}</td>
+            <td><code style="font-size:11px">{{ entry.login_utilisateur }}</code></td>
+            <td><span class="b {% if 'CONNEXION' in entry.action %}bce{% elif 'CRÉATION' in entry.action %}ba{% elif 'SUPPRESSION' in entry.action %}br{% else %}bc{% endif %}">{{ entry.action }}</span></td>
+            <td style="font-size:11.5px">{{ entry.entite }}</td>
+            <td style="font-size:10.5px;color:var(--texte2)">{{ entry.detail|truncatechars:60 }}</td>
+            <td style="font-family:'IBM Plex Mono';font-size:10.5px;color:var(--texte2)">{{ entry.adresse_ip|default:"—" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" style="text-align:center;padding:20px;color:var(--texte2)">Journal vide.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="pag" style="padding:10px 16px">
+      {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}&action={{ action_filtre }}" class="pbtn">←</a>
+      {% endif %}
+      <span style="font-size:10.5px;color:var(--texte2)">Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}&action={{ action_filtre }}" class="pbtn">→</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+Django==4.2.11
+# Base de données
+# Pour SQLite: rien de supplémentaire (inclus avec Python)
+# Pour PostgreSQL en production: décommenter la ligne suivante
+# psycopg2-binary==2.9.9
+
+# Utilitaires
+python-decouple==3.8      # Gestion des variables d'environnement .env
+Pillow==10.2.0             # Gestion des images (si upload logo, photos)
+whitenoise==6.6.0          # Servir les fichiers statiques en production
+
+# Sécurité production
+# gunicorn==21.2.0          # Serveur WSGI production (décommenter en prod)
+# django-environ==0.11.2   # Alternative à python-decouple
+
+# Développement (optionnel)
+# django-debug-toolbar==4.3.0

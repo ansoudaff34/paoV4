@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}Vue d'ensemble Multi-Annuelle — PAO MSHP{% endblock %}
+{% block page_title %}Vue d'ensemble Multi-Annuelle{% endblock %}
+{% block nav_overview %}active{% endblock %}
+
+{% block content %}
+{% load humanize %}
+
+<div class="sh"><h2>Évolution Multi-Annuelle du PAO</h2><div class="shdiv"></div></div>
+
+<!-- Timeline -->
+<div style="display:flex;align-items:stretch;gap:0;margin-bottom:24px;border-radius:8px;overflow:hidden;box-shadow:var(--shadow)">
+  {% for a in annees %}
+  <div style="flex:1;padding:16px;border:2px solid {% if a.statut == 'completed' %}var(--vert){% elif a.statut == 'in-progress' %}var(--bleu){% else %}var(--gris2){% endif %};background:var(--blanc);position:relative;cursor:pointer;transition:.2s"
+       onclick="window.location='{% url 'dashboard' %}?annee={{ a.pk }}'">
+    <div style="font-size:14px;font-weight:700;color:var(--bleu);font-family:'Playfair Display',serif">{{ a.annee }}</div>
+    <div style="font-size:10px;color:var(--texte2);margin:4px 0">{{ a.total_activites|intcomma }} activités</div>
+    {% with b=a.bilan_safe %}
+    {% if b %}
+      <div style="font-size:22px;font-weight:700;color:{% if a.statut == 'completed' %}var(--vert){% else %}var(--bleu){% endif %};font-family:'Playfair Display',serif">{{ b.taux_physique_pct }}%</div>
+    {% else %}
+      <div style="font-size:22px;font-weight:700;color:var(--texte2)">—</div>
+    {% endif %}
+    {% endwith %}
+    <div style="height:5px;background:var(--gris2);border-radius:2px;margin-top:8px">
+      {% with b=a.bilan_safe %}
+      {% if b %}
+        <div style="height:100%;width:{{ b.taux_physique_pct }}%;border-radius:2px;background:{% if a.statut == 'completed' %}var(--vert){% else %}var(--bleu){% endif %};transition:.5s"></div>
+      {% endif %}
+      {% endwith %}
+    </div>
+    <span style="display:inline-block;margin-top:4px;padding:1px 6px;border-radius:3px;font-size:9px;font-weight:600;
+      background:{% if a.statut == 'completed' %}#E8F5EE{% elif a.statut == 'in-progress' %}#EBF2FF{% else %}var(--gris2){% endif %};
+      color:{% if a.statut == 'completed' %}var(--vert){% elif a.statut == 'in-progress' %}var(--bleu){% else %}var(--texte2){% endif %}">
+      {{ a.get_statut_display }}
+    </span>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Charts multi-annuels -->
+<div class="cgrid">
+  <div class="cbox">
+    <div class="ctit">Évolution du budget PAO (Mds GNF)</div>
+    <canvas id="chart-budget" height="200"></canvas>
+  </div>
+  <div class="cbox">
+    <div class="ctit">Taux de réalisation physique et budgétaire (%)</div>
+    <canvas id="chart-taux" height="200"></canvas>
+  </div>
+</div>
+<div class="cgrid">
+  <div class="cbox">
+    <div class="ctit">Activités planifiées vs réalisées</div>
+    <canvas id="chart-act" height="200"></canvas>
+  </div>
+  <div class="cbox">
+    <div class="ctit">Taux mobilisation vs exécution (%)</div>
+    <canvas id="chart-fin" height="200"></canvas>
+  </div>
+</div>
+
+<!-- Table récapitulative -->
+<div class="card">
+  <div class="chead"><span class="ctitle">Tableau récapitulatif par année</span></div>
+  <div class="cbody">
+    <div class="twrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Année</th><th>Statut</th><th>Activités planifiées</th>
+            <th>Réalisées</th><th>En cours</th><th>Non réalisées</th>
+            <th>Taux physique</th><th>Budget PAO</th><th>Taux exécution</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in annees %}
+          {% with b=a.bilan_safe %}
+          <tr>
+            <td><strong style="font-family:'Playfair Display',serif;font-size:15px;color:var(--bleu)">{{ a.annee }}</strong></td>
+            <td>
+              <span class="b {% if a.statut == 'completed' %}ba{% elif a.statut == 'in-progress' %}bc{% else %}br{% endif %}">
+                {{ a.get_statut_display }}
+              </span>
+            </td>
+            <td>{{ a.total_activites|intcomma }}</td>
+            <td style="color:var(--vert);font-weight:600">{% if b %}{{ b.nb_realisees|intcomma }}{% else %}—{% endif %}</td>
+            <td style="color:var(--orange)">{% if b %}{{ b.nb_en_cours }}{% else %}—{% endif %}</td>
+            <td style="color:var(--rouge)">{% if b %}{{ b.nb_non_realisees }}{% else %}—{% endif %}</td>
+            <td>{% if b %}<strong style="color:{% if b.taux_physique >= 0.75 %}var(--vert){% elif b.taux_physique >= 0.5 %}var(--orange){% else %}var(--rouge){% endif %}">{{ b.taux_physique_pct }}%</strong>{% else %}—{% endif %}</td>
+            <td>{{ a.budget_total|intword }}</td>
+            <td>{% if b %}<strong>{{ b.taux_execution_pct }}%</strong>{% else %}—{% endif %}</td>
+          </tr>
+          {% endwith %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const DATA = {{ data_chart_json|safe }};
+const labels = DATA.map(d => d.annee.toString());
+
+// Budget
+new Chart(document.getElementById('chart-budget'), {
+  type: 'bar',
+  data: {
+    labels,
+    datasets: [{
+      label: 'Mds GNF',
+      data: DATA.map(d => +(d.budget_gnf/1e9).toFixed(1)),
+      backgroundColor: DATA.map(d => d.statut==='completed' ? '#1A7A4A' : d.statut==='in-progress' ? '#003F87' : '#E8ECF1'),
+      borderRadius: 5
+    }]
+  },
+  options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true }, x: { grid: { display: false } } } }
+});
+
+// Taux
+new Chart(document.getElementById('chart-taux'), {
+  type: 'line',
+  data: {
+    labels,
+    datasets: [
+      { label: 'Taux physique (%)', data: DATA.map(d=>d.taux_physique), borderColor:'#1A7A4A', backgroundColor:'rgba(26,122,74,.1)', fill:true, pointRadius:6, tension:.3 },
+      { label: 'Taux budgétaire (%)', data: DATA.map(d=>d.taux_exec), borderColor:'#C0392B', backgroundColor:'rgba(192,57,43,.08)', fill:true, pointRadius:6, tension:.3 }
+    ]
+  },
+  options: { plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true, max: 100 }, x: { grid: { display: false } } } }
+});
+
+// Activités
+new Chart(document.getElementById('chart-act'), {
+  type: 'bar',
+  data: {
+    labels,
+    datasets: [
+      { label: 'Planifiées', data: DATA.map(d=>d.total_activites), backgroundColor:'rgba(0,63,135,.3)', borderRadius:3 },
+      { label: 'Réalisées', data: DATA.map(d=>d.taux_physique ? Math.round(d.total_activites * d.taux_physique/100) : null), backgroundColor:'rgba(26,122,74,.8)', borderRadius:3 }
+    ]
+  },
+  options: { plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true }, x: { grid: { display: false } } } }
+});
+
+// Financier (placeholder)
+new Chart(document.getElementById('chart-fin'), {
+  type: 'bar',
+  data: {
+    labels,
+    datasets: [
+      { label: 'Taux exécution', data: DATA.map(d=>d.taux_exec), backgroundColor:'rgba(0,63,135,.7)', borderRadius:3 }
+    ]
+  },
+  options: { plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true, max: 100 }, x: { grid: { display: false } } } }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}Bilan Annuel — PAO MSHP{% endblock %}
+{% block page_title %}Bilan Annuel{% endblock %}
+{% block nav_bilan %}active{% endblock %}
+
+{% block content %}
+{% load humanize %}
+
+<div class="sh"><h2>Bilan de Réalisation — PAO {{ annee.annee }}</h2><div class="shdiv"></div></div>
+
+{% if bilan %}
+<!-- KPIs -->
+<div class="kgrid">
+  <div class="kcard green">
+    <div class="klabel">Taux de Réalisation Physique</div>
+    <div class="kval">{{ bilan.taux_physique_pct }}%</div>
+    <div class="ksub">{{ bilan.nb_realisees }}/{{ bilan.total_planifie }} activités réalisées</div>
+  </div>
+  <div class="kcard">
+    <div class="klabel">Taux de Mobilisation</div>
+    <div class="kval">{{ bilan.taux_mobilisation_pct }}%</div>
+    <div class="ksub">{{ bilan.budget_mobilise|intword }} / {{ bilan.budget_prevu|intword }} GNF</div>
+  </div>
+  <div class="kcard orange">
+    <div class="klabel">Taux d'Exécution</div>
+    <div class="kval">{{ bilan.taux_execution_pct }}%</div>
+    <div class="ksub">{{ bilan.budget_execute|intword }} GNF exécuté</div>
+  </div>
+  <div class="kcard red">
+    <div class="klabel">Non Réalisées</div>
+    <div class="kval">{{ bilan.nb_non_realisees }}</div>
+    <div class="ksub">activités non réalisées</div>
+  </div>
+</div>
+
+<!-- Répartition physique -->
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:18px">
+  <div style="background:#E8F5EE;border-radius:8px;padding:18px;text-align:center">
+    <div style="font-size:36px;font-weight:700;color:var(--vert);font-family:'Playfair Display',serif">{{ bilan.nb_realisees }}</div>
+    <div style="font-size:11px;color:var(--texte2);margin-top:4px">✅ Réalisées</div>
+    <div style="font-size:10px;color:var(--vert);font-weight:600">{{ bilan.taux_physique_pct }}%</div>
+  </div>
+  <div style="background:#FEF3E7;border-radius:8px;padding:18px;text-align:center">
+    <div style="font-size:36px;font-weight:700;color:var(--orange);font-family:'Playfair Display',serif">{{ bilan.nb_en_cours }}</div>
+    <div style="font-size:11px;color:var(--texte2);margin-top:4px">🔄 En cours</div>
+  </div>
+  <div style="background:#FDECEA;border-radius:8px;padding:18px;text-align:center">
+    <div style="font-size:36px;font-weight:700;color:var(--rouge);font-family:'Playfair Display',serif">{{ bilan.nb_non_realisees }}</div>
+    <div style="font-size:11px;color:var(--texte2);margin-top:4px">❌ Non réalisées</div>
+  </div>
+</div>
+
+<!-- Graphiques -->
+<div class="cgrid">
+  <div class="cbox">
+    <div class="ctit">Bilan par orientation stratégique</div>
+    <canvas id="chart-orient-bilan" height="220"></canvas>
+  </div>
+  <div class="cbox">
+    <div class="ctit">Bilan par niveau</div>
+    <canvas id="chart-niveau-bilan" height="220"></canvas>
+  </div>
+</div>
+
+<!-- Table par orientation -->
+<div class="card">
+  <div class="chead"><span class="ctitle">Détail par orientation stratégique</span></div>
+  <div class="cbody">
+    <table>
+      <thead><tr><th>Orientation</th><th>Planifié</th><th>Réalisé</th><th>Taux</th><th>Performance</th></tr></thead>
+      <tbody>
+        {% for row in by_orient %}
+        <tr>
+          <td><strong>{{ row.label }}</strong></td>
+          <td>{{ row.planifie }}</td>
+          <td style="color:var(--vert);font-weight:600">{{ row.realise }}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px">
+              <div class="pbar" style="width:120px"><div class="pfill" style="width:{{ row.taux }}%;background:{% if row.taux >= 75 %}var(--vert){% elif row.taux >= 50 %}var(--orange){% else %}var(--rouge){% endif %}"></div></div>
+              <strong>{{ row.taux }}%</strong>
+            </div>
+          </td>
+          <td><span class="b {% if row.taux >= 95 %}ba{% elif row.taux >= 75 %}bc{% else %}br{% endif %}">
+            {% if row.taux >= 95 %}A — Excellente{% elif row.taux >= 75 %}B — Bonne{% elif row.taux >= 50 %}C — Moyenne{% else %}D — Insuffisante{% endif %}
+          </span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Table par niveau -->
+<div class="card">
+  <div class="chead"><span class="ctitle">Détail par niveau d'exécution</span></div>
+  <div class="cbody">
+    <table>
+      <thead><tr><th>Niveau</th><th>Planifié</th><th>Réalisé</th><th>Taux</th></tr></thead>
+      <tbody>
+        {% for row in by_niveau %}
+        <tr>
+          <td><strong>{{ row.label }}</strong></td>
+          <td>{{ row.planifie }}</td>
+          <td style="color:var(--vert);font-weight:600">{{ row.realise }}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px">
+              <div class="pbar" style="width:120px"><div class="pfill" style="width:{{ row.taux }}%;background:{% if row.taux >= 75 %}var(--vert){% elif row.taux >= 50 %}var(--orange){% else %}var(--rouge){% endif %}"></div></div>
+              <strong>{{ row.taux }}%</strong>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% else %}
+<div style="text-align:center;padding:60px 20px;color:var(--texte2)">
+  <div style="font-size:48px;margin-bottom:12px">📊</div>
+  <h3 style="font-family:'Playfair Display',serif;font-size:20px;color:var(--bleu);margin-bottom:8px">Aucun bilan disponible</h3>
+  <p style="font-size:13px;margin-bottom:16px">Le bilan sera disponible une fois les réalisations saisies.</p>
+  {% if user.peut_evaluer and annee %}
+    <a href="{% url 'liste_evaluation' %}?annee={{ annee.pk }}" class="btn btn-p">Saisir les réalisations</a>
+  {% endif %}
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+{% if bilan and by_orient %}
+<script>
+const orientData = {{ by_orient_json|safe }};
+const niveauData = {{ by_niveau_json|safe }};
+
+new Chart(document.getElementById('chart-orient-bilan'), {
+  type: 'bar',
+  data: {
+    labels: orientData.map(d => d.label),
+    datasets: [
+      { label: 'Planifié', data: orientData.map(d => d.planifie), backgroundColor: 'rgba(0,63,135,.3)', borderRadius: 3 },
+      { label: 'Réalisé', data: orientData.map(d => d.realise), backgroundColor: 'rgba(26,122,74,.8)', borderRadius: 3 }
+    ]
+  },
+  options: { plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true }, x: { grid: { display: false } } } }
+});
+
+new Chart(document.getElementById('chart-niveau-bilan'), {
+  type: 'bar',
+  data: {
+    labels: niveauData.map(d => d.label),
+    datasets: [
+      { label: 'Planifié', data: niveauData.map(d => d.planifie), backgroundColor: 'rgba(0,63,135,.3)', borderRadius: 3 },
+      { label: 'Réalisé', data: niveauData.map(d => d.realise), backgroundColor: 'rgba(26,122,74,.8)', borderRadius: 3 }
+    ]
+  },
+  options: { plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true }, x: { grid: { display: false } } } }
+});
+</script>
+{% endif %}
+{% endblock %}

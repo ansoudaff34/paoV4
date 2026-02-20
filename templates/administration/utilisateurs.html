@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Utilisateurs — PAO MSHP{% endblock %}
+{% block page_title %}Gestion des Utilisateurs{% endblock %}
+{% block nav_users %}active{% endblock %}
+{% block topbar_actions %}
+  <a href="{% url 'creer_utilisateur' %}" class="btn btn-p btn-sm">+ Ajouter</a>
+{% endblock %}
+
+{% block content %}
+<div class="sh"><h2>Comptes Utilisateurs</h2><div class="shdiv"></div></div>
+
+<div class="card">
+  <div class="chead"><span class="ctitle">{{ users.count }} utilisateur(s)</span></div>
+  <div class="cbody">
+    <table>
+      <thead>
+        <tr><th>Nom</th><th>Login</th><th>Rôle</th><th>Structure</th><th>Statut</th><th>Dernière connexion</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>{{ u.nom_complet }}</td>
+          <td><code style="font-family:'IBM Plex Mono';font-size:11px">{{ u.login }}</code></td>
+          <td><span class="b {% if u.role == 'ADMIN' %}br{% elif u.role == 'DIRECTION' %}bce{% else %}ba{% endif %}">{{ u.get_role_display }}</span></td>
+          <td style="font-size:11px">{{ u.structure|default:"—" }}</td>
+          <td><span class="b {% if u.is_active %}ba{% else %}br{% endif %}">{% if u.is_active %}Actif{% else %}Inactif{% endif %}</span></td>
+          <td style="font-size:11px;color:var(--texte2)">{{ u.derniere_connexion_pao|date:"d/m/Y H:i"|default:"—" }}</td>
+          <td>
+            <a href="{% url 'modifier_utilisateur' u.pk %}" class="btn btn-o btn-sm">✏️ Modifier</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" style="text-align:center;padding:20px;color:var(--texte2)">Aucun utilisateur.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

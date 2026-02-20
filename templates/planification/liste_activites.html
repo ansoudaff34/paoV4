@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}Activités PAO — MSHP{% endblock %}
+{% block page_title %}Planification des Activités{% endblock %}
+{% block nav_planification %}active{% endblock %}
+
+{% block topbar_actions %}
+  {% if user.peut_modifier %}
+    <a href="{% url 'creer_activite' %}{% if annee_active_pao %}?annee={{ annee_active_pao.pk }}{% endif %}" class="btn btn-p btn-sm">+ Nouvelle activité</a>
+  {% endif %}
+  {% if annee_active_pao %}
+    <a href="{% url 'export_csv' %}?annee={{ annee_active_pao.pk }}" class="btn btn-o btn-sm">📥 Export CSV</a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+{% load humanize %}
+
+{% if annee %}
+<!-- KPIs -->
+<div class="kgrid" style="grid-template-columns:repeat(3,1fr)">
+  <div class="kcard"><div class="klabel">Total Activités</div><div class="kval">{{ stats.total|intcomma }}</div><div class="ksub">PAO {{ annee.annee }}</div></div>
+  <div class="kcard green"><div class="klabel">Budget Total</div><div class="kval">{{ stats.budget|intword }}</div><div class="ksub">GNF — Prévisionnel</div></div>
+  <div class="kcard"><div class="klabel">Acquis</div><div class="kval">{{ stats.acquis|intword }}</div><div class="ksub">GNF — Financement confirmé</div></div>
+</div>
+{% endif %}
+
+<!-- Filtres -->
+<div class="card">
+  <div class="cbody">
+    <form method="get" class="tctrl" id="filter-form">
+      {% if annee %}<input type="hidden" name="annee" value="{{ annee.pk }}">{% endif %}
+      <div class="sbox">
+        <input type="text" name="q" value="{{ filtres.q }}" placeholder="Rechercher code, libellé...">
+      </div>
+      <select class="flt" name="orient" onchange="this.form.submit()">
+        <option value="">Toutes orientations</option>
+        {% for os in orientations %}
+          <option value="{{ os.pk }}" {% if filtres.orient == os.pk|stringformat:"s" %}selected{% endif %}>{{ os.libelle_court }}</option>
+        {% endfor %}
+      </select>
+      <select class="flt" name="struct" onchange="this.form.submit()">
+        <option value="">Toutes structures</option>
+        {% for s in structures %}
+          <option value="{{ s.pk }}" {% if filtres.struct == s.pk|stringformat:"s" %}selected{% endif %}>{{ s.sigle|default:s.nom|truncatechars:30 }}</option>
+        {% endfor %}
+      </select>
+      <select class="flt" name="sf" onchange="this.form.submit()">
+        <option value="">Tous statuts</option>
+        {% for val, label in statuts_sf %}
+          <option value="{{ val }}" {% if filtres.sf == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-p btn-sm">Filtrer</button>
+      <a href="{% url 'liste_activites' %}{% if annee %}?annee={{ annee.pk }}{% endif %}" class="btn btn-o btn-sm">✕</a>
+    </form>
+  </div>
+</div>
+
+<!-- Table activités -->
+<div class="card">
+  <div class="chead">
+    <span class="ctitle">{{ page_obj.paginator.count }} activité(s) — Page {{ page_obj.number }}/{{ page_obj.paginator.num_pages }}</span>
+  </div>
+  <div class="cbody" style="padding:0">
+    <div class="twrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Libellé</th>
+            <th>Orient.</th>
+            <th>Structure</th>
+            <th>Coût (GNF)</th>
+            <th>Financement</th>
+            <th>Mois</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for act in page_obj %}
+          <tr>
+            <td><code style="font-family:'IBM Plex Mono';font-size:11px;color:var(--bleu)">{{ act.code }}</code></td>
+            <td style="max-width:280px">
+              <div style="font-size:11.5px;line-height:1.4">{{ act.libelle|truncatechars:80 }}</div>
+              <div style="font-size:10px;color:var(--texte2)">{{ act.get_categorie_cout_display_full|truncatechars:40 }}</div>
+            </td>
+            <td><span class="b bce">{{ act.orientation.libelle_court }}</span></td>
+            <td style="font-size:11px;max-width:160px">{{ act.structure.sigle|default:act.structure.nom|truncatechars:25 }}</td>
+            <td style="font-weight:600;white-space:nowrap">{{ act.cout_gnf|intword }}</td>
+            <td>
+              <span class="b {% if act.statut_financement == 'Acquis' %}ba{% elif act.statut_financement == 'A Confirmer' %}bc{% else %}br{% endif %}">
+                {{ act.statut_financement }}
+              </span>
+            </td>
+            <td>
+              <div class="mdots" title="{{ act.mois_liste|join:', ' }}">
+                {% for bit in act.mois_execution %}
+                  <div class="md {% if bit == '1' %}on{% else %}off{% endif %}"></div>
+                {% endfor %}
+              </div>
+            </td>
+            <td style="white-space:nowrap">
+              <button class="btn btn-o btn-sm" onclick="voirDetail({{ act.pk }})">👁</button>
+              {% if user.peut_modifier %}
+                <a href="{% url 'modifier_activite' act.pk %}" class="btn btn-o btn-sm">✏️</a>
+                {% if user.est_admin %}
+                  <form method="post" action="{% url 'supprimer_activite' act.pk %}" style="display:inline" onsubmit="return confirm('Supprimer cette activité ?')">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-d btn-sm">🗑</button>
+                  </form>
+                {% endif %}
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="8" style="text-align:center;padding:30px;color:var(--texte2)">
+            Aucune activité trouvée.
+            {% if user.peut_modifier %}
+              <a href="{% url 'creer_activite' %}{% if annee %}?annee={{ annee.pk }}{% endif %}" class="btn btn-p btn-sm" style="margin-left:10px">+ Ajouter</a>
+            {% endif %}
+          </td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <!-- Pagination -->
+    <div class="pag" style="padding:10px 16px">
+      {% if page_obj.has_previous %}
+        <a href="?{% if annee %}annee={{ annee.pk }}&{% endif %}page={{ page_obj.previous_page_number }}&q={{ filtres.q }}&orient={{ filtres.orient }}&struct={{ filtres.struct }}&sf={{ filtres.sf }}" class="pbtn">←</a>
+      {% endif %}
+      {% for num in page_obj.paginator.page_range %}
+        {% if num == page_obj.number %}
+          <span class="pbtn active">{{ num }}</span>
+        {% elif num|add:"-2" <= page_obj.number and num|add:"2" >= page_obj.number %}
+          <a href="?{% if annee %}annee={{ annee.pk }}&{% endif %}page={{ num }}&q={{ filtres.q }}&orient={{ filtres.orient }}&struct={{ filtres.struct }}&sf={{ filtres.sf }}" class="pbtn">{{ num }}</a>
+        {% endif %}
+      {% endfor %}
+      {% if page_obj.has_next %}
+        <a href="?{% if annee %}annee={{ annee.pk }}&{% endif %}page={{ page_obj.next_page_number }}&q={{ filtres.q }}&orient={{ filtres.orient }}&struct={{ filtres.struct }}&sf={{ filtres.sf }}" class="pbtn">→</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DÉTAIL -->
+<div class="mov" id="modal-detail">
+  <div class="modal">
+    <div class="mhead">
+      <div class="mtitle" id="det-title">Détail Activité</div>
+      <button class="mcls" onclick="closeModal('modal-detail')">✕</button>
+    </div>
+    <div class="mbody" id="det-body">Chargement...</div>
+    <div class="mfoot">
+      <button class="btn btn-o" onclick="closeModal('modal-detail')">Fermer</button>
+      <a id="det-edit-btn" href="#" class="btn btn-p">✏️ Modifier</a>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function voirDetail(pk) {
+  openModal('modal-detail');
+  document.getElementById('det-body').innerHTML = '<div style="text-align:center;padding:30px">⏳ Chargement...</div>';
+
+  const r = await fetch('/planification/' + pk + '/detail/');
+  const d = await r.json();
+
+  const moisLabels = ['Jan','Fév','Mar','Avr','Mai','Jun','Jul','Aoû','Sep','Oct','Nov','Déc'];
+  const moisDots = d.mois_raw.split('').map((c,i) =>
+    `<div class="md ${c==='1'?'on':'off'}" title="${moisLabels[i]}"></div>`
+  ).join('');
+
+  document.getElementById('det-title').textContent = `${d.code} — Détail`;
+  document.getElementById('det-edit-btn').href = '/planification/' + pk + '/modifier/';
+  document.getElementById('det-body').innerHTML = `
+    <div class="dgrid">
+      <div class="ditem"><div class="dlabel">Code</div><div class="dval"><code style="font-family:'IBM Plex Mono'">${d.code}</code></div></div>
+      <div class="ditem"><div class="dlabel">Orientation</div><div class="dval">${d.orientation_long}</div></div>
+      <div class="ditem full"><div class="dlabel">Libellé</div><div class="dval">${d.libelle}</div></div>
+      <div class="ditem"><div class="dlabel">Catégorie</div><div class="dval">${d.categorie}</div></div>
+      <div class="ditem"><div class="dlabel">Cible</div><div class="dval">${d.cible}</div></div>
+      <div class="ditem"><div class="dlabel">Structure</div><div class="dval">${d.structure}</div></div>
+      <div class="ditem"><div class="dlabel">Niveau</div><div class="dval">${d.niveau_responsabilite} / ${d.niveau_execution}</div></div>
+      <div class="ditem"><div class="dlabel">Coût (GNF)</div><div class="dval" style="font-weight:700;color:var(--bleu)">${d.cout_gnf.toLocaleString('fr-FR')} GNF</div></div>
+      <div class="ditem"><div class="dlabel">Financement</div><div class="dval">${d.statut_financement} — ${d.type_source}</div></div>
+      <div class="ditem"><div class="dlabel">Partenaires</div><div class="dval">${d.partenaires || '—'}</div></div>
+      <div class="ditem full"><div class="dlabel">Mois d'exécution</div><div class="dval"><div class="mdots">${moisDots}</div><div style="font-size:10.5px;color:var(--texte2);margin-top:4px">${d.mois.join(', ') || 'Aucun mois sélectionné'}</div></div></div>
+      ${d.commentaires ? `<div class="ditem full"><div class="dlabel">Commentaires</div><div class="dval">${d.commentaires}</div></div>` : ''}
+    </div>`;
+}
+</script>
+{% endblock %}

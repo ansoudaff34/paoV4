@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Structures (Admin) — PAO MSHP{% endblock %}
+{% block page_title %}Référentiel — Structures{% endblock %}
+{% block nav_referentiels %}active{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'creer_structure' %}" class="btn btn-p btn-sm">+ Ajouter</a>
+{% endblock %}
+
+{% block content %}
+<div class="sh"><h2>Structures Sanitaires</h2><div class="shdiv"></div></div>
+<div class="card">
+  <div class="chead">
+    <span class="ctitle">{{ structures.count }} structure(s)</span>
+    <a href="{% url 'creer_structure' %}" class="btn btn-p btn-sm">+ Nouvelle</a>
+  </div>
+  <div class="cbody" style="padding:0">
+    <div class="twrap">
+      <table>
+        <thead><tr><th>Nom</th><th>Sigle</th><th>Niveau</th><th>Type</th><th>Région</th><th>Statut</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for s in structures %}
+          <tr>
+            <td style="font-size:11.5px;font-weight:500">{{ s.nom }}</td>
+            <td><span class="b bce">{{ s.sigle|default:"—" }}</span></td>
+            <td>{{ s.get_niveau_display }}</td>
+            <td style="font-size:10.5px;color:var(--texte2)">{{ s.get_type_structure_display }}</td>
+            <td style="font-size:11px">{{ s.region|default:"—" }}</td>
+            <td>
+              <span class="b {% if s.active %}ba{% else %}br{% endif %}">
+                {% if s.active %}Active{% else %}Inactive{% endif %}
+              </span>
+            </td>
+            <td style="white-space:nowrap">
+              <a href="{% url 'modifier_structure' s.pk %}" class="btn btn-o btn-sm">✏️</a>
+              {% if s.peut_etre_supprimee %}
+              <form method="post" action="{% url 'supprimer_structure' s.pk %}" style="display:inline"
+                    onsubmit="return confirm('Supprimer {{ s.nom }} ?')">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-d btn-sm">🗑</button>
+              </form>
+              {% else %}
+              <button class="btn btn-sm" disabled title="Utilisée par des activités ou des utilisateurs" style="opacity:.4">🗑</button>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7" style="text-align:center;padding:30px;color:var(--texte2)">Aucune structure.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

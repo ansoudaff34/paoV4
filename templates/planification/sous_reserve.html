@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Sous Réserve — PAO MSHP{% endblock %}
+{% block page_title %}Activités Sous Réserve{% endblock %}
+{% block nav_reserve %}active{% endblock %}
+
+{% block content %}
+{% load humanize %}
+
+<div class="sh"><h2>Financement À Confirmer / À Rechercher</h2><div class="shdiv"></div></div>
+
+{% if annee %}
+<div class="year-ctx {% if annee.statut == 'completed' %}past{% elif annee.statut == 'future' %}future{% else %}current{% endif %}">
+  ⚠️ <strong>PAO {{ annee.annee }}</strong> — Activités dont le financement n'est pas encore acquis.
+</div>
+{% endif %}
+
+<!-- KPIs -->
+<div class="kgrid" style="grid-template-columns:repeat(3,1fr)">
+  <div class="kcard orange">
+    <div class="klabel">Activités concernées</div>
+    <div class="kval">{{ stats.nb|default:0 }}</div>
+    <div class="ksub">À confirmer ou rechercher</div>
+  </div>
+  <div class="kcard">
+    <div class="klabel">À Confirmer</div>
+    <div class="kval">{{ stats.confirmer|default:0|intword }}</div>
+    <div class="ksub">GNF — Engagement probable</div>
+  </div>
+  <div class="kcard red">
+    <div class="klabel">À Rechercher</div>
+    <div class="kval">{{ stats.rechercher|default:0|intword }}</div>
+    <div class="ksub">GNF — Gap de financement</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="chead"><span class="ctitle">Liste des activités</span></div>
+  <div class="cbody" style="padding:0">
+    <div class="twrap">
+      <table>
+        <thead>
+          <tr><th>Code</th><th>Libellé</th><th>Coût GNF</th><th>Statut</th><th>Structure</th><th>Partenaires</th></tr>
+        </thead>
+        <tbody>
+          {% for act in activites %}
+          <tr>
+            <td><code style="font-family:'IBM Plex Mono';color:var(--bleu);font-size:11px">{{ act.code }}</code></td>
+            <td style="max-width:300px;font-size:11.5px">{{ act.libelle|truncatechars:90 }}</td>
+            <td style="font-weight:600;white-space:nowrap">{{ act.cout_gnf|intword }}</td>
+            <td><span class="b {% if act.statut_financement == 'A Confirmer' %}bc{% else %}br{% endif %}">{{ act.statut_financement }}</span></td>
+            <td style="font-size:11px">{{ act.structure.sigle|default:act.structure.nom|truncatechars:25 }}</td>
+            <td style="font-size:11px;color:var(--texte2)">{{ act.partenaires|default:"—"|truncatechars:30 }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" style="text-align:center;padding:30px;color:var(--texte2)">✅ Aucune activité sous réserve pour ce PAO.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

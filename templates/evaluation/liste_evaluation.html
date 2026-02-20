@@ -1,0 +1,284 @@
+{% extends "base.html" %}
+{% block title %}Saisir Réalisations — PAO MSHP{% endblock %}
+{% block page_title %}Saisie des Réalisations{% endblock %}
+{% block nav_evaluation %}active{% endblock %}
+
+{% block content %}
+{% load humanize %}
+
+<div class="sh"><h2>Saisie des Réalisations — Évaluation PAO</h2><div class="shdiv"></div></div>
+
+{% if annee %}
+<div class="year-ctx {% if annee.statut == 'completed' %}past{% elif annee.statut == 'future' %}future{% else %}current{% endif %}">
+  ✅ <strong>PAO {{ annee.annee }}</strong> — Saisie des bilans de réalisation par activité.
+</div>
+{% endif %}
+
+<!-- Filtres -->
+<div class="card">
+  <div class="cbody">
+    <form method="get" class="tctrl">
+      {% if annee %}<input type="hidden" name="annee" value="{{ annee.pk }}">{% endif %}
+      <div class="sbox">
+        <input type="text" name="q" value="{{ filtres.q }}" placeholder="Code, libellé...">
+      </div>
+      <select class="flt" name="orient" onchange="this.form.submit()">
+        <option value="">Toutes orientations</option>
+        {% for os in orientations %}
+          <option value="{{ os.pk }}" {% if filtres.orient == os.pk|stringformat:"s" %}selected{% endif %}>{{ os.libelle_court }}</option>
+        {% endfor %}
+      </select>
+      <select class="flt" name="bilan" onchange="this.form.submit()">
+        <option value="">Tous bilans</option>
+        {% for val, label in bilans_choices %}
+          <option value="{{ val }}" {% if filtres.bilan == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-p btn-sm">Filtrer</button>
+      <a href="{% url 'liste_evaluation' %}{% if annee %}?annee={{ annee.pk }}{% endif %}" class="btn btn-o btn-sm">✕</a>
+    </form>
+  </div>
+</div>
+
+<!-- Tableau évaluation -->
+<div class="card">
+  <div class="chead">
+    <span class="ctitle">{{ page_obj.paginator.count }} activité(s)</span>
+  </div>
+  <div class="cbody" style="padding:0">
+    <div class="twrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Libellé</th>
+            <th>Structure</th>
+            <th>Budget prévu</th>
+            <th>Budget mobilisé</th>
+            <th>Tx Mob.</th>
+            <th>Budget exécuté</th>
+            <th>Tx Exec.</th>
+            <th>Bilan physique</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for act in page_obj %}
+          {% with r=act.realisation_safe %}
+          <tr>
+            <td><code style="font-family:'IBM Plex Mono';font-size:11px;color:var(--bleu)">{{ act.code }}</code></td>
+            <td style="max-width:200px;font-size:11px">{{ act.libelle|truncatechars:60 }}</td>
+            <td style="font-size:11px">{{ act.structure.sigle|default:act.structure.nom|truncatechars:20 }}</td>
+            {% if r %}
+              <td style="white-space:nowrap">{{ r.budget_prevu|intword }}</td>
+              <td style="white-space:nowrap">{{ r.budget_mobilise|intword }}</td>
+              <td><span class="b {% if r.taux_mobilisation >= 0.95 %}ba{% elif r.taux_mobilisation >= 0.5 %}bc{% else %}br{% endif %}">
+                {% widthratio r.taux_mobilisation 1 100 %}%
+              </span></td>
+              <td style="white-space:nowrap">{{ r.budget_execute|intword }}</td>
+              <td><span class="b {% if r.taux_execution >= 0.95 %}ba{% elif r.taux_execution >= 0.5 %}bc{% else %}br{% endif %}">
+                {% widthratio r.taux_execution 1 100 %}%
+              </span></td>
+              <td>
+                <span class="b {% if r.bilan_physique == 'Realisee' %}ba{% elif r.bilan_physique == 'En cours' %}bc{% else %}br{% endif %}">
+                  {{ r.get_bilan_physique_display }}
+                </span>
+              </td>
+            {% else %}
+              <td>{{ act.cout_gnf|intword }}</td>
+              <td>—</td><td>—</td><td>—</td><td>—</td>
+              <td><span class="b" style="background:var(--gris2);color:var(--texte2)">Non saisi</span></td>
+            {% endif %}
+            <td>
+              {% if user.peut_evaluer %}
+                <button class="btn btn-p btn-sm" onclick="ouvrirSaisie({{ act.pk }}, '{{ act.code|escapejs }}')">
+                  {% if r %}✏️{% else %}+ Saisir{% endif %}
+                </button>
+              {% endif %}
+            </td>
+          </tr>
+          {% endwith %}
+          {% empty %}
+          <tr><td colspan="10" style="text-align:center;padding:30px;color:var(--texte2)">Aucune activité trouvée.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <!-- Pagination — conserve TOUS les filtres actifs -->
+    <div class="pag" style="padding:10px 16px">
+      {% if page_obj.has_previous %}
+        <a href="?{% if annee %}annee={{ annee.pk }}&{% endif %}page={{ page_obj.previous_page_number }}&q={{ filtres.q }}&orient={{ filtres.orient }}&struct={{ filtres.struct }}&bilan={{ filtres.bilan }}" class="pbtn">←</a>
+      {% endif %}
+      {% for num in page_obj.paginator.page_range %}
+        {% if num == page_obj.number %}
+          <span class="pbtn active">{{ num }}</span>
+        {% elif num|add:"-2" <= page_obj.number and num|add:"2" >= page_obj.number %}
+          <a href="?{% if annee %}annee={{ annee.pk }}&{% endif %}page={{ num }}&q={{ filtres.q }}&orient={{ filtres.orient }}&struct={{ filtres.struct }}&bilan={{ filtres.bilan }}" class="pbtn">{{ num }}</a>
+        {% endif %}
+      {% endfor %}
+      {% if page_obj.has_next %}
+        <a href="?{% if annee %}annee={{ annee.pk }}&{% endif %}page={{ page_obj.next_page_number }}&q={{ filtres.q }}&orient={{ filtres.orient }}&struct={{ filtres.struct }}&bilan={{ filtres.bilan }}" class="pbtn">→</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- CSRF token (dans le bloc content, donc bien rendu) -->
+{% csrf_token %}
+
+<!-- URLs API en data-attributes (pas d'URL hardcodées en JS) -->
+<div id="js-config"
+     data-api-base="/evaluation/activite/"
+     data-api-data-suffix="/api/"
+     data-api-saisie-suffix="/saisir/"
+     style="display:none">
+</div>
+
+<!-- MODAL SAISIE RÉALISATION -->
+<div class="mov" id="modal-saisie">
+  <div class="modal" style="max-width:520px">
+    <div class="mhead">
+      <div class="mtitle" id="saisie-titre">Saisir réalisation</div>
+      <button class="mcls" onclick="closeModal('modal-saisie')">✕</button>
+    </div>
+    <div class="mbody" id="saisie-form-container">Chargement...</div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ── Utilitaire CSRF ────────────────────────────────────────────────────────────
+function getCsrfToken() {
+  // Priorité 1 : tag Django {% csrf_token %} (input hidden dans la page)
+  const input = document.querySelector('input[name="csrfmiddlewaretoken"]');
+  if (input) return input.value;
+  // Priorité 2 : cookie csrftoken
+  const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : '';
+}
+
+// ── Ouvrir la modal de saisie ──────────────────────────────────────────────────
+async function ouvrirSaisie(pk, code) {
+  document.getElementById('saisie-titre').textContent = 'Saisir réalisation — ' + code;
+  openModal('modal-saisie');
+  document.getElementById('saisie-form-container').innerHTML = '<div style="text-align:center;padding:30px">⏳ Chargement...</div>';
+
+  try {
+    const cfg = document.getElementById('js-config').dataset;
+    const resp = await fetch(cfg.apiBase + pk + cfg.apiDataSuffix);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const d = await resp.json();
+
+    const csrf = getCsrfToken();
+    const bpVal = d.budget_prevu || 0;
+    const bmVal = d.budget_mobilise || 0;
+    const beVal = d.budget_execute || 0;
+    const tmStr = bpVal ? (bmVal / bpVal * 100).toFixed(1) + '%' : '—';
+    const teStr = bpVal ? (beVal / bpVal * 100).toFixed(1) + '%' : '—';
+
+    document.getElementById('saisie-form-container').innerHTML =
+      '<form id="form-saisie" onsubmit="soumettreSaisie(event,' + pk + ')">' +
+      '<input type="hidden" name="csrfmiddlewaretoken" value="' + csrf + '">' +
+      '<div class="fgrid">' +
+        '<div class="fg full">' +
+          '<label class="flabel">Bilan physique *</label>' +
+          '<select class="finput" name="bilan_physique">' +
+            '<option value="Realisee"' + (d.bilan_physique === 'Realisee' ? ' selected' : '') + '>✅ Réalisée</option>' +
+            '<option value="En cours"' + (d.bilan_physique === 'En cours' ? ' selected' : '') + '>🔄 En cours</option>' +
+            '<option value="Non-realisee"' + (d.bilan_physique === 'Non-realisee' ? ' selected' : '') + '>❌ Non réalisée</option>' +
+          '</select>' +
+        '</div>' +
+        '<div class="fg">' +
+          '<label class="flabel">Budget prévu (GNF)</label>' +
+          '<input class="finput" type="number" id="ev-bp" name="budget_prevu" value="' + bpVal + '" min="0" oninput="calcTaux()">' +
+        '</div>' +
+        '<div class="fg">' +
+          '<label class="flabel">Budget mobilisé (GNF)</label>' +
+          '<input class="finput" type="number" id="ev-bm" name="budget_mobilise" value="' + bmVal + '" min="0" oninput="calcTaux()">' +
+        '</div>' +
+        '<div class="fg">' +
+          '<label class="flabel">Budget exécuté (GNF)</label>' +
+          '<input class="finput" type="number" id="ev-be" name="budget_execute" value="' + beVal + '" min="0" oninput="calcTaux()">' +
+        '</div>' +
+        '<div class="fg">' +
+          '<label class="flabel">Taux mobilisation (calculé)</label>' +
+          '<input class="finput" id="ev-tm" readonly style="background:#f9f9f9;color:var(--bleu);font-weight:700" value="' + tmStr + '">' +
+        '</div>' +
+        '<div class="fg">' +
+          '<label class="flabel">Taux exécution (calculé)</label>' +
+          '<input class="finput" id="ev-te" readonly style="background:#f9f9f9;color:var(--vert);font-weight:700" value="' + teStr + '">' +
+        '</div>' +
+        '<div class="fg full">' +
+          '<label class="flabel">Source de financement</label>' +
+          '<input class="finput" type="text" name="source_financement" value="' + (d.source_financement || '') + '">' +
+        '</div>' +
+        '<div class="fg full">' +
+          '<label class="flabel">Observations</label>' +
+          '<textarea class="finput" name="observations" rows="2">' + (d.observations || '') + '</textarea>' +
+        '</div>' +
+      '</div>' +
+      '<div class="mfoot" style="padding:12px 0 0;border-top:1px solid var(--gris2);margin-top:14px">' +
+        '<button type="button" class="btn btn-o" onclick="closeModal(\'modal-saisie\')">Annuler</button>' +
+        '<button type="submit" class="btn btn-s">💾 Enregistrer</button>' +
+      '</div>' +
+      '</form>';
+
+    calcTaux();
+  } catch (err) {
+    document.getElementById('saisie-form-container').innerHTML =
+      '<div style="color:var(--rouge);padding:20px;text-align:center">❌ Erreur lors du chargement : ' + err.message + '</div>';
+  }
+}
+
+// ── Calcul automatique des taux ────────────────────────────────────────────────
+function calcTaux() {
+  const bp = parseFloat(document.getElementById('ev-bp')?.value) || 0;
+  const bm = parseFloat(document.getElementById('ev-bm')?.value) || 0;
+  const be = parseFloat(document.getElementById('ev-be')?.value) || 0;
+  const tm = document.getElementById('ev-tm');
+  const te = document.getElementById('ev-te');
+  if (!tm || !te) return;
+  if (bp > 0) {
+    tm.value = (bm / bp * 100).toFixed(1) + '%';
+    te.value = (be / bp * 100).toFixed(1) + '%';
+  } else {
+    tm.value = '—';
+    te.value = '—';
+  }
+}
+
+// ── Soumettre le formulaire en AJAX ────────────────────────────────────────────
+async function soumettreSaisie(e, pk) {
+  e.preventDefault();
+  const form = document.getElementById('form-saisie');
+  const btn = form.querySelector('[type=submit]');
+  btn.disabled = true;
+  btn.textContent = '⏳ Envoi...';
+
+  try {
+    const cfg = document.getElementById('js-config').dataset;
+    const resp = await fetch(cfg.apiBase + pk + cfg.apiSaisieSuffix, {
+      method: 'POST',
+      body: new FormData(form),
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    });
+    const res = await resp.json();
+    if (res.success) {
+      closeModal('modal-saisie');
+      showToast('✅ Réalisation enregistrée', 'success');
+      setTimeout(() => location.reload(), 900);
+    } else {
+      showToast('❌ Erreur de validation', 'error');
+      btn.disabled = false;
+      btn.textContent = '💾 Enregistrer';
+    }
+  } catch (err) {
+    showToast('❌ Erreur réseau : ' + err.message, 'error');
+    btn.disabled = false;
+    btn.textContent = '💾 Enregistrer';
+  }
+}
+</script>
+{% endblock %}

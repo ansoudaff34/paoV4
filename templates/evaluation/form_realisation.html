@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}Saisir réalisation — {{ activite.code }}{% endblock %}
+{% block page_title %}Saisir une réalisation{% endblock %}
+{% block nav_evaluation %}active{% endblock %}
+
+{% block extra_head %}
+<style>
+.alert{padding:10px 14px;border-radius:5px;margin-bottom:8px;font-size:12.5px}
+.alert-success{background:#E8F5EE;color:#1A7A4A;border-left:3px solid #1A7A4A}
+.alert-error,.alert-danger{background:#FDECEA;color:#C0392B;border-left:3px solid #C0392B}
+.alert-warning{background:#FEF3E7;color:#E67E22;border-left:3px solid #E67E22}
+.alert-info{background:#EBF2FF;color:#003F87;border-left:3px solid #003F87}
+.taux-box{background:var(--gris);border-radius:6px;padding:12px;text-align:center}
+.taux-val{font-size:22px;font-weight:700;font-family:'Playfair Display',serif;color:var(--bleu)}
+.taux-lbl{font-size:10px;color:var(--texte2);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+.perf-badge{display:inline-block;padding:3px 10px;border-radius:4px;font-size:13px;font-weight:700;margin-top:6px}
+.pa{background:#E8F5EE;color:#1A7A4A}.pb{background:#EBF2FF;color:#003F87}
+.pc{background:#FEF3E7;color:#E67E22}.pd{background:#FDECEA;color:#C0392B}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="sh">
+  <h2>Réalisation — {{ activite.code }}</h2>
+  <div class="shdiv"></div>
+  <a href="{% url 'liste_evaluation' %}{% if annee_active_pao %}?annee={{ annee_active_pao.pk }}{% endif %}" class="btn btn-o btn-sm">← Retour</a>
+</div>
+
+<!-- Info activité -->
+<div class="card" style="margin-bottom:16px">
+  <div class="chead"><span class="ctitle">📋 {{ activite.code }} — {{ activite.libelle|truncatechars:80 }}</span></div>
+  <div class="cbody">
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;font-size:12px">
+      <div><span style="color:var(--texte2)">Structure :</span> <strong>{{ activite.structure }}</strong></div>
+      <div><span style="color:var(--texte2)">Orientation :</span> <strong>{{ activite.orientation.libelle_court }}</strong></div>
+      <div><span style="color:var(--texte2)">Budget prévu :</span> <strong id="activite-budget">{{ activite.cout_gnf }} GNF</strong></div>
+    </div>
+  </div>
+</div>
+
+<!-- Formulaire -->
+<div class="card">
+  <div class="chead"><span class="ctitle">✏️ Saisie de la réalisation</span></div>
+  <div class="cbody">
+    <form method="post" id="form-real">
+      {% csrf_token %}
+      <div class="fgrid">
+        <!-- Bilan physique -->
+        <div class="fg full">
+          <label class="flabel">{{ form.bilan_physique.label }}</label>
+          {{ form.bilan_physique }}
+          {% if form.bilan_physique.errors %}
+            <span style="color:var(--rouge);font-size:11px">{{ form.bilan_physique.errors|join:", " }}</span>
+          {% endif %}
+        </div>
+
+        <!-- Budgets -->
+        <div class="fg">
+          <label class="flabel">{{ form.budget_prevu.label }}</label>
+          {{ form.budget_prevu }}
+          {% if form.budget_prevu.errors %}
+            <span style="color:var(--rouge);font-size:11px">{{ form.budget_prevu.errors|join:", " }}</span>
+          {% endif %}
+        </div>
+        <div class="fg">
+          <label class="flabel">{{ form.budget_mobilise.label }}</label>
+          {{ form.budget_mobilise }}
+          {% if form.budget_mobilise.errors %}
+            <span style="color:var(--rouge);font-size:11px">{{ form.budget_mobilise.errors|join:", " }}</span>
+          {% endif %}
+        </div>
+        <div class="fg">
+          <label class="flabel">{{ form.budget_execute.label }}</label>
+          {{ form.budget_execute }}
+          {% if form.budget_execute.errors %}
+            <span style="color:var(--rouge);font-size:11px">{{ form.budget_execute.errors|join:", " }}</span>
+          {% endif %}
+        </div>
+        <div class="fg">
+          <label class="flabel">{{ form.source_financement.label }}</label>
+          {{ form.source_financement }}
+        </div>
+
+        <!-- Calculs auto -->
+        <div class="fg full">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0">
+            <div class="taux-box">
+              <div class="taux-val" id="taux-mob">—</div>
+              <div class="taux-lbl">Taux de mobilisation</div>
+              <div class="perf-badge" id="perf-mob">—</div>
+            </div>
+            <div class="taux-box">
+              <div class="taux-val" id="taux-exec">—</div>
+              <div class="taux-lbl">Taux d'exécution</div>
+              <div class="perf-badge" id="perf-exec">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Observations -->
+        <div class="fg full">
+          <label class="flabel">{{ form.observations.label }}</label>
+          {{ form.observations }}
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;padding-top:12px;border-top:1px solid var(--gris2)">
+        <a href="{% url 'liste_evaluation' %}{% if annee_active_pao %}?annee={{ annee_active_pao.pk }}{% endif %}" class="btn btn-o">Annuler</a>
+        <button type="submit" class="btn btn-s">💾 Enregistrer la réalisation</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function perf(t) {
+  if (t >= 0.95) return {lbl:'A', cls:'pa'};
+  if (t >= 0.75) return {lbl:'B', cls:'pb'};
+  if (t >= 0.50) return {lbl:'C', cls:'pc'};
+  return {lbl:'D', cls:'pd'};
+}
+function calcTaux() {
+  const prevu   = parseFloat(document.querySelector('[name=budget_prevu]').value) || 0;
+  const mobil   = parseFloat(document.querySelector('[name=budget_mobilise]').value) || 0;
+  const exec    = parseFloat(document.querySelector('[name=budget_execute]').value) || 0;
+  if (!prevu) {
+    document.getElementById('taux-mob').textContent  = '—';
+    document.getElementById('taux-exec').textContent = '—';
+    document.getElementById('perf-mob').textContent  = '—';
+    document.getElementById('perf-exec').textContent = '—';
+    return;
+  }
+  const tMob  = Math.min(mobil / prevu, 1);
+  const tExec = Math.min(exec  / prevu, 1);
+  const pMob  = perf(tMob);
+  const pExec = perf(tExec);
+
+  document.getElementById('taux-mob').textContent  = (tMob * 100).toFixed(1) + '%';
+  document.getElementById('taux-exec').textContent = (tExec * 100).toFixed(1) + '%';
+
+  const pm = document.getElementById('perf-mob');
+  pm.textContent = pMob.lbl; pm.className = 'perf-badge ' + pMob.cls;
+  const pe = document.getElementById('perf-exec');
+  pe.textContent = pExec.lbl; pe.className = 'perf-badge ' + pExec.cls;
+}
+
+// Formater le budget affiché en header
+const budgetEl = document.getElementById('activite-budget');
+if (budgetEl) {
+  const raw = parseInt(budgetEl.textContent);
+  if (!isNaN(raw)) budgetEl.textContent = fmtM(raw) + ' GNF';
+}
+
+['budget_prevu','budget_mobilise','budget_execute'].forEach(n => {
+  const el = document.querySelector('[name=' + n + ']');
+  if (el) el.addEventListener('input', calcTaux);
+});
+calcTaux();
+</script>
+{% endblock %}

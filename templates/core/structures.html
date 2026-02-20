@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Référentiel Structures — PAO MSHP{% endblock %}
+{% block page_title %}Référentiel des Structures{% endblock %}
+{% block nav_structures %}active{% endblock %}
+
+{% block content %}
+<div class="sh"><h2>Structures Sanitaires & Administratives</h2><div class="shdiv"></div></div>
+
+<!-- Filtres -->
+<div class="card">
+  <div class="cbody">
+    <form method="get" class="tctrl">
+      <div class="sbox">
+        <input type="text" name="q" value="{{ recherche }}" placeholder="Rechercher une structure...">
+      </div>
+      <select class="flt" name="niveau">
+        <option value="">Tous les niveaux</option>
+        {% for val, label in niveaux %}
+          <option value="{{ val }}" {% if niveau_selectionne == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <select class="flt" name="type">
+        <option value="">Tous les types</option>
+        {% for val, label in types %}
+          <option value="{{ val }}" {% if type_selectionne == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-p btn-sm">Filtrer</button>
+      <a href="{% url 'structures' %}" class="btn btn-o btn-sm">Réinitialiser</a>
+    </form>
+  </div>
+</div>
+
+<!-- Stats par niveau -->
+<div class="kgrid" style="grid-template-columns:repeat(4,1fr);margin-bottom:18px">
+  {% for stat in stats_niveau %}
+  <div class="kcard">
+    <div class="klabel">{{ stat.niveau }}</div>
+    <div class="kval">{{ stat.count }}</div>
+    <div class="ksub">structures</div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Liste structures -->
+<div class="card">
+  <div class="chead">
+    <span class="ctitle">{{ structures.count }} structure(s) trouvée(s)</span>
+  </div>
+  <div class="cbody">
+    <div class="twrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Nom</th>
+            <th>Sigle</th>
+            <th>Niveau</th>
+            <th>Type</th>
+            <th>Région</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in structures %}
+          <tr>
+            <td>{{ s.nom }}</td>
+            <td><span class="b bce">{{ s.sigle|default:"—" }}</span></td>
+            <td>{{ s.get_niveau_display }}</td>
+            <td style="font-size:10.5px;color:var(--texte2)">{{ s.get_type_structure_display }}</td>
+            <td style="font-size:11px;color:var(--texte2)">{{ s.region|default:"—" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" style="text-align:center;padding:30px;color:var(--texte2)">Aucune structure trouvée.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

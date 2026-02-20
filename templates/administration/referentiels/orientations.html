@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Orientations Stratégiques — PAO MSHP{% endblock %}
+{% block page_title %}Référentiel — Orientations{% endblock %}
+{% block nav_referentiels %}active{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'creer_orientation' %}" class="btn btn-p btn-sm">+ Ajouter</a>
+{% endblock %}
+
+{% block content %}
+<div class="sh"><h2>Orientations Stratégiques</h2><div class="shdiv"></div></div>
+<div class="card">
+  <div class="chead">
+    <span class="ctitle">{{ orientations.count }} orientation(s)</span>
+    <a href="{% url 'creer_orientation' %}" class="btn btn-p btn-sm">+ Nouvelle</a>
+  </div>
+  <div class="cbody" style="padding:0">
+    <div class="twrap">
+      <table>
+        <thead><tr><th>Couleur</th><th>Code</th><th>Libellé court</th><th>Libellé long</th><th>Ordre</th><th>Activités</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for o in orientations %}
+          <tr>
+            <td><span style="display:inline-block;width:18px;height:18px;border-radius:3px;background:{{ o.couleur_hex }}"></span></td>
+            <td><code style="font-size:11px;color:var(--bleu)">{{ o.code }}</code></td>
+            <td><strong>{{ o.libelle_court }}</strong></td>
+            <td style="font-size:11px;color:var(--texte2);max-width:300px">{{ o.libelle_long|truncatechars:80 }}</td>
+            <td>{{ o.ordre }}</td>
+            <td>
+              <span class="b {% if o.peut_etre_supprimee %}ba{% else %}bc{% endif %}">
+                {{ o.nb_activites }} act.
+              </span>
+            </td>
+            <td style="white-space:nowrap">
+              <a href="{% url 'modifier_orientation' o.pk %}" class="btn btn-o btn-sm">✏️</a>
+              {% if o.peut_etre_supprimee %}
+              <form method="post" action="{% url 'supprimer_orientation' o.pk %}" style="display:inline"
+                    onsubmit="return confirm('Supprimer {{ o.code }} ?')">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-d btn-sm">🗑</button>
+              </form>
+              {% else %}
+              <button class="btn btn-sm" disabled title="Utilisée par des activités" style="opacity:.4">🗑</button>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7" style="text-align:center;padding:30px;color:var(--texte2)">Aucune orientation.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

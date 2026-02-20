@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ titre }} — PAO MSHP{% endblock %}
+{% block page_title %}{{ titre }}{% endblock %}
+{% block nav_referentiels %}active{% endblock %}
+
+{% block content %}
+<div class="sh"><h2>{{ titre }}</h2><div class="shdiv"></div></div>
+
+<div class="card" style="max-width:640px">
+  <div class="chead">
+    <span class="ctitle">Informations</span>
+    <a href="{% url back_url %}" class="btn btn-o btn-sm">← Retour</a>
+  </div>
+  <div class="cbody">
+    <form method="post">
+      {% csrf_token %}
+      <div class="fgrid">
+        {% for field in form %}
+        <div class="fg {% if field.name == 'libelle' or field.name == 'libelle_long' or field.name == 'description' or field.name == 'nom' or field.name == 'libelle_long' %}full{% endif %}">
+          <label class="flabel">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<div style="font-size:10px;color:var(--texte2);margin-top:2px">{{ field.help_text }}</div>{% endif %}
+          {% if field.errors %}<span style="color:var(--rouge);font-size:10.5px">{{ field.errors|join:", " }}</span>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid var(--gris2)">
+        <a href="{% url back_url %}" class="btn btn-o">Annuler</a>
+        <button type="submit" class="btn btn-s">💾 Enregistrer</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

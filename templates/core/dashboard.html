@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+{% block title %}Tableau de bord — PAO MSHP{% endblock %}
+{% block page_title %}Tableau de bord{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+
+{% block topbar_actions %}
+  {% if user.peut_modifier %}
+    <a href="{% url 'creer_activite' %}{% if annee_active_pao %}?annee={{ annee_active_pao.pk }}{% endif %}" class="btn btn-p btn-sm">+ Nouvelle activité</a>
+  {% endif %}
+{% endblock %}
+
+{% block extra_head %}
+<style>
+.year-ctx{padding:10px 16px;border-radius:6px;font-size:12.5px;margin-bottom:18px;border-left:4px solid var(--bleu)}
+.year-ctx.past{background:#E8F5EE;border-color:var(--vert)}
+.year-ctx.future{background:#FEF3E7;border-color:var(--orange)}
+.year-ctx.current{background:#EBF2FF;border-color:var(--bleu)}
+.alert{padding:10px 14px;border-radius:5px;margin-bottom:8px;font-size:12.5px}
+.alert-success{background:#E8F5EE;color:#1A7A4A;border-left:3px solid #1A7A4A}
+.alert-error, .alert-danger{background:#FDECEA;color:#C0392B;border-left:3px solid #C0392B}
+.alert-warning{background:#FEF3E7;color:#E67E22;border-left:3px solid #E67E22}
+.alert-info{background:#EBF2FF;color:#003F87;border-left:3px solid #003F87}
+</style>
+{% endblock %}
+
+{% block content %}
+
+{% if annee_selectionnee %}
+<!-- Bandeau contexte année -->
+<div class="year-ctx {% if annee_selectionnee.statut == 'completed' %}past{% elif annee_selectionnee.statut == 'future' %}future{% else %}current{% endif %}">
+  {% if annee_selectionnee.statut == 'completed' %}
+    ✅ <strong>PAO {{ annee_selectionnee.annee }} — Clôturé.</strong>
+    {% if bilan %}
+      Taux physique : <strong>{{ bilan.taux_physique_pct }}%</strong> &nbsp;·&nbsp;
+      Taux exécution budgétaire : <strong>{{ bilan.taux_execution_pct }}%</strong>
+    {% endif %}
+  {% elif annee_selectionnee.statut == 'future' %}
+    🔮 <strong>PAO {{ annee_selectionnee.annee }} — À venir.</strong>
+    {{ total_activites }} activités planifiées.
+  {% else %}
+    📋 <strong>PAO {{ annee_selectionnee.annee }} — En cours d'exécution.</strong>
+    {{ total_activites }} activités planifiées.
+  {% endif %}
+</div>
+
+<!-- KPIs -->
+<div class="kgrid">
+  <div class="kcard">
+    <div class="klabel">Total Activités</div>
+    <div class="kval" id="kv-total">{{ total_activites }}</div>
+    <div class="ksub">Activités planifiées {{ annee_selectionnee.annee }}</div>
+  </div>
+  <div class="kcard green">
+    <div class="klabel">Budget PAO Total</div>
+    <div class="kval" id="kv-budget">—</div>
+    <div class="ksub">GNF — Budget prévisionnel</div>
+  </div>
+  <div class="kcard">
+    <div class="klabel">Financement Acquis</div>
+    <div class="kval" id="kv-acquis">—</div>
+    <div class="ksub">GNF — Ressources confirmées</div>
+    <span class="kpct g">{{ taux_financement }}%</span>
+  </div>
+  <div class="kcard orange">
+    <div class="klabel">Gap de Financement</div>
+    <div class="kval" id="kv-gap">—</div>
+    <div class="ksub">À confirmer + à rechercher</div>
+  </div>
+</div>
+
+<!-- Charts row -->
+<div class="cgrid">
+  <div class="cbox">
+    <div class="ctit">Répartition budgétaire par orientation stratégique</div>
+    <canvas id="chart-orient" height="200"></canvas>
+  </div>
+  <div class="cbox">
+    <div class="ctit">Statut de financement</div>
+    <canvas id="chart-statut" height="200"></canvas>
+  </div>
+</div>
+
+<!-- Top structures + bilan physique -->
+<div class="cgrid">
+  <div class="cbox">
+    <div class="ctit">Top 10 structures par budget</div>
+    {% if top_structures %}
+      {% with max_total=top_structures.0.total %}
+      {% for s in top_structures %}
+      <div class="srow">
+        <div style="flex:1;padding-right:12px">
+          <div style="font-size:11.5px;font-weight:500">{{ s.structure__sigle|default:s.structure__nom|truncatechars:38 }}</div>
+          <div class="pbar" style="margin-top:4px">
+            <div class="pfill" style="width:{% if max_total %}{% widthratio s.total max_total 100 %}{% else %}0{% endif %}%;background:var(--bleu)"></div>
+          </div>
+        </div>
+        <div style="text-align:right;font-size:11px;min-width:80px">
+          <div class="kv-struct" style="font-weight:600;color:var(--bleu)" data-val="{{ s.total }}">—</div>
+          <div style="color:var(--texte2)">{{ s.nb }} act.</div>
+        </div>
+      </div>
+      {% endfor %}
+      {% endwith %}
+    {% else %}
+      <p style="color:var(--texte2);font-size:12px;padding:20px;text-align:center">Aucune donnée disponible.</p>
+    {% endif %}
+  </div>
+
+  {% if bilan %}
+  <div class="cbox">
+    <div class="ctit">Bilan physique {{ annee_selectionnee.annee }}</div>
+    <canvas id="chart-bilan" height="180"></canvas>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px;text-align:center">
+      <div style="background:#E8F5EE;border-radius:6px;padding:8px">
+        <div style="font-size:18px;font-weight:700;color:var(--vert)">{{ bilan.nb_realisees }}</div>
+        <div style="font-size:10px;color:var(--texte2)">Réalisées</div>
+      </div>
+      <div style="background:#FEF3E7;border-radius:6px;padding:8px">
+        <div style="font-size:18px;font-weight:700;color:var(--orange)">{{ bilan.nb_en_cours }}</div>
+        <div style="font-size:10px;color:var(--texte2)">En cours</div>
+      </div>
+      <div style="background:#FDECEA;border-radius:6px;padding:8px">
+        <div style="font-size:18px;font-weight:700;color:var(--rouge)">{{ bilan.nb_non_realisees }}</div>
+        <div style="font-size:10px;color:var(--texte2)">Non réalisées</div>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="cbox">
+    <div class="ctit">Bilan physique</div>
+    <div style="padding:40px;text-align:center;color:var(--texte2);font-size:12.5px">
+      <div style="font-size:32px;margin-bottom:8px">📊</div>
+      Aucun bilan disponible pour PAO {{ annee_selectionnee.annee }}.
+      {% if user.peut_evaluer %}
+        <br><a href="{% url 'liste_evaluation' %}?annee={{ annee_selectionnee.pk }}" class="btn btn-p btn-sm" style="margin-top:12px;display:inline-flex">Saisir les réalisations →</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{% else %}
+<div style="text-align:center;padding:60px 20px;color:var(--texte2)">
+  <div style="font-size:48px;margin-bottom:12px">📭</div>
+  <h3 style="font-family:'Playfair Display',serif;font-size:20px;color:var(--bleu);margin-bottom:8px">Aucun PAO configuré</h3>
+  <p style="font-size:13px;margin-bottom:16px">Créez votre premier Plan Opérationnel Annuel pour commencer.</p>
+  {% if user.est_admin %}
+    <a href="{% url 'creer_annee_pao' %}" class="btn btn-p">➕ Créer le premier PAO</a>
+  {% endif %}
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+{% if annee_selectionnee %}
+<script>
+// ── Données passées depuis Django (JSON sérialisé proprement) ─────────────────
+const ORIENT_DATA = {{ by_orient_json|safe }};
+const BUDGET_TOTAL  = {{ budget_total|default:0 }};
+const BUDGET_ACQUIS = {{ budget_acquis|default:0 }};
+const GAP           = {{ gap_financement|default:0 }};
+
+// ── Formater montants GNF ──────────────────────────────────────────────────────
+document.getElementById('kv-budget').textContent = fmtM(BUDGET_TOTAL) + ' GNF';
+document.getElementById('kv-acquis').textContent = fmtM(BUDGET_ACQUIS) + ' GNF';
+document.getElementById('kv-gap').textContent    = fmtM(GAP) + ' GNF';
+
+// Formater valeurs top structures
+document.querySelectorAll('.kv-struct').forEach(el => {
+  el.textContent = fmtM(parseInt(el.dataset.val || '0')) + ' GNF';
+});
+
+// ── Graphique Orientations ─────────────────────────────────────────────────────
+const orientLabels = Object.keys(ORIENT_DATA);
+const orientBudgets = orientLabels.map(k => +(ORIENT_DATA[k].budget / 1e9).toFixed(2));
+const orientColors  = orientLabels.map(k => ORIENT_DATA[k].couleur);
+
+if (orientLabels.length && document.getElementById('chart-orient')) {
+  new Chart(document.getElementById('chart-orient'), {
+    type: 'bar',
+    data: {
+      labels: orientLabels,
+      datasets: [{
+        label: 'Milliards GNF',
+        data: orientBudgets,
+        backgroundColor: orientColors,
+        borderRadius: 5,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false }, tooltip: {
+        callbacks: { label: ctx => ' ' + ctx.parsed.y.toFixed(2) + ' Mds GNF' }
+      }},
+      scales: { y: { beginAtZero: true }, x: { grid: { display: false } } }
+    }
+  });
+}
+
+// ── Graphique Statut Financement ───────────────────────────────────────────────
+if (document.getElementById('chart-statut')) {
+  new Chart(document.getElementById('chart-statut'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Acquis', 'À Confirmer / Rechercher'],
+      datasets: [{
+        data: [BUDGET_ACQUIS, GAP],
+        backgroundColor: ['#1A7A4A', '#E67E22'],
+        borderWidth: 3, borderColor: '#fff'
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'right', labels: { font: { size: 10 } } },
+        tooltip: { callbacks: { label: ctx => ' ' + fmtM(ctx.parsed) + ' GNF' } }
+      }
+    }
+  });
+}
+
+{% if bilan %}
+// ── Graphique Bilan physique ───────────────────────────────────────────────────
+if (document.getElementById('chart-bilan')) {
+  new Chart(document.getElementById('chart-bilan'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Réalisées', 'En cours', 'Non réalisées'],
+      datasets: [{
+        data: [{{ bilan.nb_realisees }}, {{ bilan.nb_en_cours }}, {{ bilan.nb_non_realisees }}],
+        backgroundColor: ['#1A7A4A', '#E67E22', '#C0392B'],
+        borderWidth: 3, borderColor: '#fff'
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'right', labels: { font: { size: 10 } } } }
+    }
+  });
+}
+{% endif %}
+</script>
+{% endif %}
+{% endblock %}

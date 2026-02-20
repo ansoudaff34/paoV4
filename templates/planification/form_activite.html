@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}{{ titre }} — PAO MSHP{% endblock %}
+{% block page_title %}{{ titre }}{% endblock %}
+{% block nav_planification %}active{% endblock %}
+
+{% block content %}
+<div class="sh"><h2>{{ titre }}</h2><div class="shdiv"></div></div>
+
+<div class="card" style="max-width:860px">
+  <div class="chead">
+    <span class="ctitle">Informations de l'activité</span>
+    <a href="{% url 'liste_activites' %}" class="btn btn-o btn-sm">← Retour</a>
+  </div>
+  <div class="cbody">
+    <form method="post">
+      {% csrf_token %}
+      <div class="fgrid">
+        <!-- Année + Code -->
+        <div class="fg">
+          <label class="flabel">Année PAO *</label>
+          {{ form.annee }}
+          {% if form.annee.errors %}<span style="color:var(--rouge);font-size:10.5px">{{ form.annee.errors|join:", " }}</span>{% endif %}
+        </div>
+        <div class="fg">
+          <label class="flabel">Code Activité *</label>
+          {{ form.code }}
+          {% if form.code.errors %}<span style="color:var(--rouge);font-size:10.5px">{{ form.code.errors|join:", " }}</span>{% endif %}
+        </div>
+
+        <!-- Libellé -->
+        <div class="fg full">
+          <label class="flabel">Libellé de l'activité *</label>
+          {{ form.libelle }}
+          {% if form.libelle.errors %}<span style="color:var(--rouge);font-size:10.5px">{{ form.libelle.errors|join:", " }}</span>{% endif %}
+        </div>
+
+        <!-- Orientation + Catégorie -->
+        <div class="fg full">
+          <label class="flabel">Orientation Stratégique *</label>
+          {{ form.orientation }}
+        </div>
+        <div class="fg">
+          <label class="flabel">Catégorie de coût *</label>
+          {{ form.categorie_cout }}
+        </div>
+        <div class="fg">
+          <label class="flabel">Cible</label>
+          {{ form.cible }}
+        </div>
+
+        <!-- Niveaux -->
+        <div class="fg">
+          <label class="flabel">Niveau Responsabilité</label>
+          {{ form.niveau_responsabilite }}
+        </div>
+        <div class="fg">
+          <label class="flabel">Niveau Exécution</label>
+          {{ form.niveau_execution }}
+        </div>
+
+        <!-- Structure -->
+        <div class="fg full">
+          <label class="flabel">Structure d'exécution *</label>
+          {{ form.structure }}
+        </div>
+
+        <!-- Budget -->
+        <div class="fg">
+          <label class="flabel">Coût estimé (GNF) *</label>
+          {{ form.cout_gnf }}
+          {% if form.cout_gnf.errors %}<span style="color:var(--rouge);font-size:10.5px">{{ form.cout_gnf.errors|join:", " }}</span>{% endif %}
+        </div>
+        <div class="fg">
+          <label class="flabel">Coût estimé (USD)</label>
+          {{ form.cout_usd }}
+        </div>
+
+        <!-- Financement -->
+        <div class="fg">
+          <label class="flabel">Statut de financement</label>
+          {{ form.statut_financement }}
+        </div>
+        <div class="fg">
+          <label class="flabel">Type de source</label>
+          {{ form.type_source }}
+        </div>
+        <div class="fg full">
+          <label class="flabel">Partenaires</label>
+          {{ form.partenaires }}
+        </div>
+
+        <!-- Mois d'exécution — checkboxes 1..12, état pré-rempli via data-attr JS -->
+        <div class="fg full">
+          <label class="flabel">Mois d'exécution</label>
+          <div class="mgrid" style="margin-top:4px" id="mois-grid"
+               data-mois="{{ activite.mois_execution|default:'000000000000' }}">
+            {% for idx in "123456789012" %}
+            {% with num=forloop.counter %}
+            <div class="mcb">
+              <input type="checkbox" name="mois_{{ num }}" id="m{{ num }}">
+              <label for="m{{ num }}" style="font-size:9.5px;color:var(--texte2)">
+                {{ num }}
+              </label>
+            </div>
+            {% endwith %}
+            {% endfor %}
+          </div>
+        </div>
+        <!-- Commentaires -->
+        <div class="fg full">
+          <label class="flabel">Commentaires</label>
+          {{ form.commentaires }}
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid var(--gris2)">
+        <a href="{% url 'liste_activites' %}" class="btn btn-o">Annuler</a>
+        <button type="submit" class="btn btn-s">💾 {{ action }}</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Initialisation des checkboxes mois depuis data-mois
+const moisLabels = ['Jan','Fév','Mar','Avr','Mai','Jun','Jul','Aoû','Sep','Oct','Nov','Déc'];
+const grid = document.getElementById('mois-grid');
+const moisStr = (grid ? grid.dataset.mois : '') || '000000000000';
+document.querySelectorAll('.mcb').forEach((div, i) => {
+  const label = div.querySelector('label');
+  const cb = div.querySelector('input[type=checkbox]');
+  if (label) label.textContent = moisLabels[i] || (i + 1);
+  if (cb && moisStr[i] === '1') cb.checked = true;
+});
+
+// Auto-calcul USD/GNF (taux approximatif indicatif)
+const gnfInput = document.querySelector('#id_cout_gnf');
+const usdInput = document.querySelector('#id_cout_usd');
+if (gnfInput && usdInput) {
+  gnfInput.addEventListener('input', () => {
+    const tauxApprox = 8756; // GNF par USD (indicatif)
+    usdInput.value = gnfInput.value ? (parseFloat(gnfInput.value) / tauxApprox).toFixed(2) : '';
+  });
+}
+</script>
+{% endblock %}
