@@ -179,14 +179,16 @@ class Structure(models.Model):
     TYPE_HOPITAL = 'Hôpital'
     TYPE_IRS = 'Inspection Régionale'
     TYPE_DPS = 'Direction Préfectorale'
+    TYPE_SERVICE = 'Service'
     TYPE_AUTRE = 'Autre'
 
     TYPES = [
         (TYPE_DIRECTION, 'Direction Nationale'),
         (TYPE_PROGRAMME, 'Programme National'),
-        (TYPE_HOPITAL, 'Hôpital / Centre'),
+        (TYPE_HOPITAL, 'Hôpital / Centre de Santé'),
         (TYPE_IRS, 'Inspection Régionale de Santé'),
         (TYPE_DPS, 'Direction Préfectorale de Santé'),
+        (TYPE_SERVICE, 'Service'),
         (TYPE_AUTRE, 'Autre'),
     ]
 
@@ -194,7 +196,6 @@ class Structure(models.Model):
     sigle = models.CharField(max_length=30, blank=True, verbose_name="Sigle / Acronyme")
     niveau = models.CharField(max_length=20, choices=NIVEAUX, default=NIVEAU_CENTRAL)
     type_structure = models.CharField(max_length=50, choices=TYPES, default=TYPE_AUTRE)
-    region = models.CharField(max_length=50, blank=True, verbose_name="Région (si applicable)")
     active = models.BooleanField(default=True)
 
     class Meta:

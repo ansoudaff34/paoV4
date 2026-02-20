@@ -17,7 +17,7 @@
   <div class="cbody" style="padding:0">
     <div class="twrap">
       <table>
-        <thead><tr><th>Nom</th><th>Sigle</th><th>Niveau</th><th>Type</th><th>Région</th><th>Statut</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Nom</th><th>Sigle</th><th>Niveau</th><th>Type</th><th>Statut</th><th>Actions</th></tr></thead>
         <tbody>
           {% for s in structures %}
           <tr>
@@ -25,7 +25,6 @@
             <td><span class="b bce">{{ s.sigle|default:"—" }}</span></td>
             <td>{{ s.get_niveau_display }}</td>
             <td style="font-size:10.5px;color:var(--texte2)">{{ s.get_type_structure_display }}</td>
-            <td style="font-size:11px">{{ s.region|default:"—" }}</td>
             <td>
               <span class="b {% if s.active %}ba{% else %}br{% endif %}">
                 {% if s.active %}Active{% else %}Inactive{% endif %}

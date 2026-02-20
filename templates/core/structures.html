@@ -56,7 +56,6 @@
             <th>Sigle</th>
             <th>Niveau</th>
             <th>Type</th>
-            <th>Région</th>
           </tr>
         </thead>
         <tbody>
@@ -66,7 +65,6 @@
             <td><span class="b bce">{{ s.sigle|default:"—" }}</span></td>
             <td>{{ s.get_niveau_display }}</td>
             <td style="font-size:10.5px;color:var(--texte2)">{{ s.get_type_structure_display }}</td>
-            <td style="font-size:11px;color:var(--texte2)">{{ s.region|default:"—" }}</td>
           </tr>
           {% empty %}
           <tr><td colspan="5" style="text-align:center;padding:30px;color:var(--texte2)">Aucune structure trouvée.</td></tr>

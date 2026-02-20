@@ -53,7 +53,7 @@ class UtilisateurForm(forms.ModelForm):
 class StructureForm(forms.ModelForm):
     class Meta:
         model = Structure
-        fields = ['nom', 'sigle', 'niveau', 'type_structure', 'region', 'active']
+        fields = ['nom', 'sigle', 'niveau', 'type_structure', 'active']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

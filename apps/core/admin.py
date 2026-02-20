@@ -32,7 +32,7 @@ class UtilisateurAdmin(UserAdmin):
 
 @admin.register(Structure)
 class StructureAdmin(admin.ModelAdmin):
-    list_display = ['nom', 'sigle', 'niveau', 'type_structure', 'region', 'active']
+    list_display = ['nom', 'sigle', 'niveau', 'type_structure', 'active']
     list_filter = ['niveau', 'type_structure', 'active']
     search_fields = ['nom', 'sigle']
     ordering = ['niveau', 'nom']
